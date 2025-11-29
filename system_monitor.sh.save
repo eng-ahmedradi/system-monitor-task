@@ -1,3 +1,74 @@
-#!bin/bash
+#!/bin/bash
+
+# Simple system monitoring script (Mixed Style)
+
 threshold=80
-logfile="system_monitor
+logfile="system_monitor.log"
+
+# read options
+while getopts "t:f:" opt; do
+    case "$opt" in
+        t) threshold=$OPTARG ;;
+        f) logfile=$OPTARG ;;
+        *) echo "Usage: $0 [-t threshold] [-f logfile]"; exit 1 ;;
+    esac
+done
+
+date_now=$(date "+%Y-%m-%d %H:%M:%S")
+tempfile=$(mktemp)
+
+echo "===== System Report - $date_now =====" > "$tempfile"
+echo "" >> "$tempfile"
+
+### Disk Usage ###
+echo "Disk Usage:" >> "$tempfile"
+df -h >> "$tempfile"
+
+alert=0
+
+# check partitions
+while read line; do
+    usep=$(echo $line | awk '{print $5}' | sed 's/%//')
+    mountp=$(echo $line | awk '{print $6}')
+
+    [[ "$usep" =~ ^[0-9]+$ ]] || continue
+
+    if [ "$usep" -ge "$threshold" ]; then
+        echo "" >> "$tempfile"
+        echo "WARNING: $mountp is at ${usep}% usage!" >> "$tempfile"
+        alert=1
+    fi
+done < <(df -P)
+
+### CPU ###
+echo "" >> "$tempfile"
+echo "CPU Usage:" >> "$tempfile"
+cpu=$(top -bn1 | grep "Cpu(s)" | awk '{print $2 + $4}')
+echo "CPU Load: ${cpu}%" >> "$tempfile"
+
+### Memory ###
+echo "" >> "$tempfile"
+echo "Memory Usage:" >> "$tempfile"
+free -h >> "$tempfile"
+
+### Top Processes ###
+echo "" >> "$tempfile"
+echo "Top 5 Memory-Consuming Processes:" >> "$tempfile"
+ps aux --sort=-%mem | head -n 6 >> "$tempfile"
+
+### Save log ###
+echo "" >> "$tempfile"
+echo "Report saved to: $logfile" >> "$tempfile"
+echo "=====================================" >> "$tempfile"
+
+# append report
+cat "$tempfile" >> "$logfile"
+
+### Email alert ###
+if [ $alert -eq 1 ]; then
+    if command -v mail > /dev/null; then
+        mail -s "DISK ALERT on $(hostname)" "${MAILTO:-root}" < "$tempfile"
+    fi
+fi
+
+rm "$tempfile"
