@@ -1,0 +1,26 @@
+1) VM Networking: NAT, Bridged, Host-Only
+
+NAT: VM can access the internet, but devices on the network cannot reach the VM. Safe & simple.
+
+Bridged: VM acts like a real device on the network and gets its own IP. Other devices can reach it.
+
+Host-Only: VM is isolated from the internet and the network. It can only communicate with the host machine.
+
+2) Cloud Architect vs DevOps vs SRE
+
+Cloud Architect: Designs cloud infrastructure (networks, storage, architecture).
+
+DevOps Engineer: Focuses on automation, CI/CD, and deploying applications smoothly.
+
+SRE: Makes systems reliable and stable, monitors performance, and reduces failures.
+
+3) Hard Link vs Soft Link
+Hard Link: A second name for the same file. If the original is deleted, the link still works.
+
+Soft Link (Symlink): A shortcut to a file. If the original file is deleted, the link breaks.
+
+4) Zombie vs Orphan Processes
+
+Zombie: A process that finished but still has an entry in the process table.
+
+Orphan: A process whose parent died, so the system adopts it.
